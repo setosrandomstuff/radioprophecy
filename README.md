@@ -1,3 +1,4 @@
 # radioprophecy
-Interactive intercepted radio signal prophecy mechanic simulator
-All vibe coded, i owned nothing of this
+Interactive prophecy mechanic simulator built around intercepted radio signals. 
+All vibe coded, none of this is mine. 
+Feel free to flag anything that's wrong or inaccurate.
