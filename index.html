@@ -1,0 +1,1959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Intercepted Radio Signal — Prophecy Mechanic Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #090d16;
+      color: #e2e8f0;
+      overflow-x: hidden;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .arena-bg {
+      background-image:
+        radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.06) 0%, transparent 70%),
+        linear-gradient(to right, rgba(30, 41, 59, 0.35) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 41, 59, 0.35) 1px, transparent 1px);
+      background-size: 100% 100%, 28px 28px, 28px 28px;
+    }
+    .chat-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .chat-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+      border-radius: 4px;
+    }
+    .chat-scroll::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.8);
+      border-radius: 4px;
+    }
+    .chat-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 1);
+    }
+    @keyframes pulseBorder {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+      50% { box-shadow: 0 0 18px 2px rgba(245, 158, 11, 0.25); }
+    }
+    .wave2-alert {
+      animation: pulseBorder 1.8s infinite;
+    }
+    .selected-choice {
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.65), 0 0 22px rgba(34, 211, 238, 0.25);
+    }
+    .selected-outside {
+      box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.7), 0 0 22px rgba(129, 140, 248, 0.25);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between arena-bg selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- TOP CONTROL BAR: Title, START/RESTART, Stats & Reference Modal -->
+  <header class="w-full max-w-7xl mx-auto px-3 sm:px-6 pt-3 pb-1 flex flex-wrap items-center justify-between gap-2 text-xs">
+    <div class="flex flex-wrap items-center gap-2.5">
+      <!-- Explicit START / RESTART Button -->
+      <button
+        id="start-restart-btn"
+        type="button"
+        onclick="startNewRound()"
+        class="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-extrabold tracking-wide shadow-lg shadow-emerald-500/20 transition cursor-pointer"
+      >
+        ▶ START
+      </button>
+
+      <div class="flex flex-col sm:flex-row sm:items-center sm:gap-2">
+        <span class="font-bold text-slate-100 text-xs sm:text-sm tracking-tight">
+          Intercepted Radio Signal — Prophecy Mechanic Simulator
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-cyan-950/80 border border-cyan-500/30 text-cyan-300 font-semibold tracking-wide">
+          <span id="status-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span id="status-label">STANDBY // PARTY 6/6</span>
+        </span>
+      </div>
+
+      <div class="hidden md:flex items-center gap-3 px-3 py-1 rounded-md bg-slate-900/90 border border-slate-800 text-slate-300">
+        <span>Survived: <strong id="stat-win" class="text-emerald-400">0</strong></span>
+        <span class="text-slate-600">|</span>
+        <span>Wiped: <strong id="stat-loss" class="text-rose-400">0</strong></span>
+        <span class="text-slate-600">|</span>
+        <span>Streak: <strong id="stat-streak" class="text-amber-400">0</strong></span>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Barrier Symbol Inspection Mode -->
+      <button
+        id="toggle-reveal-btn"
+        type="button"
+        onclick="toggleRevealMode()"
+        class="px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 transition flex items-center gap-1.5 cursor-pointer"
+        title="In-game, barrier symbols reveal their number (1-4) when you enter/hover them."
+      >
+        <span id="reveal-indicator" class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span id="reveal-label">Barrier ID: Hover to Reveal</span>
+      </button>
+
+      <!-- Reference Modal Button -->
+      <button
+        type="button"
+        onclick="toggleCheatSheet()"
+        class="px-3 py-1 rounded-md bg-indigo-950/90 hover:bg-indigo-900/90 border border-indigo-500/40 text-indigo-200 font-semibold transition cursor-pointer"
+      >
+        📖 Signal Decoder & Call Types
+      </button>
+    </div>
+  </header>
+
+  <!-- MOBILE SCORE BAR -->
+  <div class="flex md:hidden items-center justify-center gap-3 mx-3 mt-1 px-3 py-1 rounded-md bg-slate-900/90 border border-slate-800 text-[11px] text-slate-300">
+    <span>Survived: <strong id="stat-win-mobile" class="text-emerald-400">0</strong></span>
+    <span class="text-slate-600">|</span>
+    <span>Wiped: <strong id="stat-loss-mobile" class="text-rose-400">0</strong></span>
+    <span class="text-slate-600">|</span>
+    <span>Streak: <strong id="stat-streak-mobile" class="text-amber-400">0</strong></span>
+  </div>
+
+  <!-- MAIN WIREFRAME CONTAINER -->
+  <main class="w-full max-w-7xl mx-auto px-3 sm:px-6 py-3 flex-1 flex flex-col gap-4">
+
+    <!-- TOP ROW: [My prophecy (Center-Wide)] + [Timer (Top-Right)] -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+
+      <!-- MY PROPHECY BOX (Raw undecoded fragment ONLY, no hints/translations) -->
+      <div id="my-prophecy-box" class="lg:col-span-10 rounded-xl bg-slate-900/95 border-2 border-slate-600/90 px-4 py-4 flex flex-col items-center justify-center text-center shadow-xl min-h-[96px]">
+        <div class="text-[11px] uppercase tracking-widest text-slate-400 font-semibold mb-1.5 flex items-center gap-2">
+          <span>My prophecy</span>
+          <span id="wave-badge" class="hidden px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-[10px]">WAVE 1</span>
+        </div>
+        <div id="my-prophecy-text" class="font-mono-code text-xl sm:text-2xl font-bold text-amber-300 tracking-wide min-h-[32px] flex items-center justify-center">
+          <!-- Shows ONLY raw intercepted signal fragment, or stays blank if player received no signal / before start -->
+        </div>
+      </div>
+
+      <!-- TIMER BOX (Top Right) -->
+      <div id="timer-box" class="lg:col-span-2 rounded-xl bg-slate-900/95 border-2 border-slate-600/90 px-4 py-3 flex flex-col items-center justify-center text-center shadow-xl">
+        <span class="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">Timer</span>
+        <span id="timer-display" class="font-mono-code text-xl sm:text-2xl font-extrabold text-slate-400 mt-0.5">
+          40.0s
+        </span>
+        <span id="timer-phase" class="text-[10px] text-slate-400 mt-0.5">Ready (40.0s)</span>
+      </div>
+    </section>
+
+    <!-- BOTTOM ARENA ROW: Left [Chat message box + My chat message input] | Right [ZONE, OUTSIDE ALL ZONE, ZONE] -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 items-stretch">
+
+      <!-- LEFT COLUMN: Chat message box + My chat message input -->
+      <div class="lg:col-span-4 flex flex-col rounded-xl bg-slate-900/95 border-2 border-slate-600/90 shadow-xl overflow-hidden min-h-[380px] max-h-[520px] lg:h-0 lg:min-h-full lg:max-h-none">
+        <div class="px-3.5 py-2 bg-slate-950/80 border-b border-slate-700/80 flex items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Chat message box</span>
+          <span id="wave2-status-pill" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400 truncate">
+            Click START to begin
+          </span>
+        </div>
+
+        <!-- Chat Message Feed -->
+        <div id="chat-messages" class="flex-1 min-h-0 p-3.5 overflow-y-auto chat-scroll space-y-2.5 text-sm">
+          <div class="text-xs text-slate-400 bg-slate-950/70 border border-slate-800 rounded-lg p-3 leading-relaxed">
+            Press <strong class="text-emerald-400">▶ START</strong> above to begin.<br/>
+            • Read your raw fragment in <strong>My prophecy</strong> and post it in chat.<br/>
+            • Combine with party clues (silent members stay blank).<br/>
+            • 50% chance a <strong>Wave 2</strong> signal triggers automatically 10s after start (never on Assignment calls)!
+          </div>
+        </div>
+
+        <!-- Quick-Paste Helper Bar -->
+        <div class="px-3 py-1.5 bg-slate-950/60 border-t border-slate-800 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+          <span class="truncate">Type or paste your signal in chat</span>
+          <button type="button" id="paste-signal-btn" onclick="quickFillMySignal()" class="shrink-0 px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition cursor-pointer">
+            Paste My Signal
+          </button>
+        </div>
+
+        <!-- MY CHAT MESSAGE INPUT -->
+        <form id="chat-form" onsubmit="handlePlayerChatSubmit(event)" class="border-t-2 border-slate-600/90 bg-slate-950 p-2.5 flex items-center gap-2">
+          <input
+            id="chat-input"
+            type="text"
+            autocomplete="off"
+            placeholder="My chat message input..."
+            class="flex-1 min-w-0 bg-slate-900 border border-slate-700 focus:border-cyan-400 rounded-lg px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none"
+          />
+          <button
+            type="submit"
+            class="shrink-0 px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 active:scale-95 text-slate-950 font-bold text-sm transition cursor-pointer"
+          >
+            Send
+          </button>
+        </form>
+      </div>
+
+      <!-- RIGHT ARENA AREA: 4 Corner ZONE buttons + Center Tall OUTSIDE ALL ZONE button -->
+      <div class="lg:col-span-8 grid grid-cols-12 gap-3 sm:gap-4 items-stretch min-h-[380px] lg:min-h-[470px]">
+
+        <!-- Left Pair of ZONE buttons -->
+        <div class="col-span-4 sm:col-span-3 flex flex-col justify-between gap-4">
+          <button
+            id="barrier-btn-0"
+            type="button"
+            onclick="selectAnswer('barrier', 0)"
+            onmouseenter="peekBarrier(0, true)"
+            onmouseleave="peekBarrier(0, false)"
+            ontouchstart="peekBarrier(0, true)"
+            disabled
+            class="barrier-btn group h-36 sm:h-44 rounded-xl bg-slate-900/95 border-2 border-slate-700 flex flex-col items-center justify-center p-3 transition-all shadow-lg relative opacity-60"
+          >
+            <span class="text-xs uppercase tracking-widest text-slate-400 font-semibold">Barrier A</span>
+            <span class="text-xl sm:text-2xl font-extrabold text-white tracking-wider mt-1">ZONE</span>
+            <div id="barrier-reveal-0" class="mt-2 px-2.5 py-1 rounded-md bg-slate-950/90 border border-slate-700 font-mono-code text-xs text-slate-400">
+              [Standby]
+            </div>
+          </button>
+
+          <button
+            id="barrier-btn-1"
+            type="button"
+            onclick="selectAnswer('barrier', 1)"
+            onmouseenter="peekBarrier(1, true)"
+            onmouseleave="peekBarrier(1, false)"
+            ontouchstart="peekBarrier(1, true)"
+            disabled
+            class="barrier-btn group h-36 sm:h-44 rounded-xl bg-slate-900/95 border-2 border-slate-700 flex flex-col items-center justify-center p-3 transition-all shadow-lg relative opacity-60"
+          >
+            <span class="text-xs uppercase tracking-widest text-slate-400 font-semibold">Barrier B</span>
+            <span class="text-xl sm:text-2xl font-extrabold text-white tracking-wider mt-1">ZONE</span>
+            <div id="barrier-reveal-1" class="mt-2 px-2.5 py-1 rounded-md bg-slate-950/90 border border-slate-700 font-mono-code text-xs text-slate-400">
+              [Standby]
+            </div>
+          </button>
+        </div>
+
+        <!-- Center Tall OUTSIDE ALL ZONE Button -->
+        <div class="col-span-4 sm:col-span-6 flex items-stretch">
+          <button
+            id="outside-btn"
+            type="button"
+            onclick="selectAnswer('outside', null)"
+            disabled
+            class="w-full rounded-xl bg-slate-900/90 border-2 border-slate-700 flex flex-col items-center justify-center p-4 text-center transition-all shadow-xl group opacity-60"
+          >
+            <div class="w-12 h-12 rounded-full bg-slate-800/90 border border-slate-600 flex items-center justify-center mb-3 transition">
+              <svg class="w-6 h-6 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+              </svg>
+            </div>
+            <span class="text-lg sm:text-2xl font-extrabold tracking-wider text-white">
+              OUTSIDE ALL ZONE
+            </span>
+            <span class="text-xs text-slate-400 mt-2 max-w-xs">
+              Stand outside all four barriers when all zones are bombarded
+            </span>
+            <span id="outside-choice-badge" class="hidden mt-3 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400 text-indigo-200 text-xs font-bold tracking-wide">
+              SELECTED (WAITING FOR RESOLUTION)
+            </span>
+          </button>
+        </div>
+
+        <!-- Right Pair of ZONE buttons -->
+        <div class="col-span-4 sm:col-span-3 flex flex-col justify-between gap-4">
+          <button
+            id="barrier-btn-2"
+            type="button"
+            onclick="selectAnswer('barrier', 2)"
+            onmouseenter="peekBarrier(2, true)"
+            onmouseleave="peekBarrier(2, false)"
+            ontouchstart="peekBarrier(2, true)"
+            disabled
+            class="barrier-btn group h-36 sm:h-44 rounded-xl bg-slate-900/95 border-2 border-slate-700 flex flex-col items-center justify-center p-3 transition-all shadow-lg relative opacity-60"
+          >
+            <span class="text-xs uppercase tracking-widest text-slate-400 font-semibold">Barrier C</span>
+            <span class="text-xl sm:text-2xl font-extrabold text-white tracking-wider mt-1">ZONE</span>
+            <div id="barrier-reveal-2" class="mt-2 px-2.5 py-1 rounded-md bg-slate-950/90 border border-slate-700 font-mono-code text-xs text-slate-400">
+              [Standby]
+            </div>
+          </button>
+
+          <button
+            id="barrier-btn-3"
+            type="button"
+            onclick="selectAnswer('barrier', 3)"
+            onmouseenter="peekBarrier(3, true)"
+            onmouseleave="peekBarrier(3, false)"
+            ontouchstart="peekBarrier(3, true)"
+            disabled
+            class="barrier-btn group h-36 sm:h-44 rounded-xl bg-slate-900/95 border-2 border-slate-700 flex flex-col items-center justify-center p-3 transition-all shadow-lg relative opacity-60"
+          >
+            <span class="text-xs uppercase tracking-widest text-slate-400 font-semibold">Barrier D</span>
+            <span class="text-xl sm:text-2xl font-extrabold text-white tracking-wider mt-1">ZONE</span>
+            <div id="barrier-reveal-3" class="mt-2 px-2.5 py-1 rounded-md bg-slate-950/90 border border-slate-700 font-mono-code text-xs text-slate-400">
+              [Standby]
+            </div>
+          </button>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- SIGNAL DECODER & CALL TYPES MODAL -->
+  <div id="cheat-sheet-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border-2 border-slate-700 rounded-2xl max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white">Intercepted Radio Signal — Call Types & Translation Reference</h2>
+          <p class="text-xs text-slate-400">Call Rules & Signal Dictionary (Party Size: 6)</p>
+        </div>
+        <button type="button" onclick="toggleCheatSheet()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold cursor-pointer">
+          ✕ Close
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5 text-xs sm:text-sm">
+
+        <!-- SECTION 1: 4 Initial Call Types -->
+        <div class="space-y-2">
+          <h3 class="font-bold text-cyan-400 uppercase tracking-wider text-xs">1. Initial Radio Call Types (Wave 1)</h3>
+          <div class="overflow-x-auto rounded-xl border border-slate-800">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-950 text-slate-300 border-b border-slate-800">
+                <tr>
+                  <th class="p-2.5 font-bold">Call Type</th>
+                  <th class="p-2.5 font-bold">Meaning</th>
+                  <th class="p-2.5 font-bold">What to do</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/80 bg-slate-900/60">
+                <tr>
+                  <td class="p-2.5 font-bold text-amber-300">Assignment</td>
+                  <td class="p-2.5">Two zones require specific party member counts (or 15% chance: "Zone X + zero units" → Zone X bombarded, other 3 safe)</td>
+                  <td class="p-2.5">Split up according to the announced numbers. For example, "Zone 1 ... 2 people" means two party members must stand in Zone 1.</td>
+                </tr>
+                <tr>
+                  <td class="p-2.5 font-bold text-rose-400">Focus Fire</td>
+                  <td class="p-2.5">One announced zone will be bombarded.</td>
+                  <td class="p-2.5">Stay in <strong>any of the other three zones</strong>.</td>
+                </tr>
+                <tr>
+                  <td class="p-2.5 font-bold text-emerald-400">Avoidance</td>
+                  <td class="p-2.5">Every zone <strong>except</strong> the announced zone will be bombarded.</td>
+                  <td class="p-2.5"><strong>Enter the announced zone</strong>; it is the only safe zone.</td>
+                </tr>
+                <tr>
+                  <td class="p-2.5 font-bold text-indigo-300">Evacuate</td>
+                  <td class="p-2.5">All four zones will be bombarded.</td>
+                  <td class="p-2.5">Stay <strong>OUTSIDE ALL ZONE</strong>.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- SECTION 2: Wave 2 Follow-up Call Examples -->
+        <div class="space-y-2">
+          <h3 class="font-bold text-amber-400 uppercase tracking-wider text-xs">2. Follow-up Radio Call (Wave 2 — Auto at 10s / 30.0s Left, 50% Chance, Never on Assignment)</h3>
+          <div class="overflow-x-auto rounded-xl border border-slate-800">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-950 text-slate-300 border-b border-slate-800">
+                <tr>
+                  <th class="p-2.5 font-bold">Initial Call (Wave 1)</th>
+                  <th class="p-2.5 font-bold">Follow-up Call (Wave 2)</th>
+                  <th class="p-2.5 font-bold">Outcome</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/80 bg-slate-900/60">
+                <tr>
+                  <td class="p-2.5"><strong>Avoidance:</strong> Safe Zone 1</td>
+                  <td class="p-2.5"><code>Sa.. ..ne has …ang..</code> + <code>.. + ..</code> + <code>zone two</code> + <code>…vac… to the sa.. ..ne</code></td>
+                  <td class="p-2.5 font-semibold text-emerald-300">1 + 2 = 3 → Enter Zone 3 (stays within Avoidance).</td>
+                </tr>
+                <tr>
+                  <td class="p-2.5"><strong>Focus Fire:</strong> Fire Zone 1</td>
+                  <td class="p-2.5"><code>…. ...han… …cus fire…</code> + <code>.. + ..</code> + <code>zone two</code> + <code>Eva.. fro.. the zo..</code></td>
+                  <td class="p-2.5 font-semibold text-rose-300">1 + 2 = 3 → Avoid Zone 3; other zones are safe (stays within Focus Fire).</td>
+                </tr>
+                <tr>
+                  <td class="p-2.5"><strong>Focus Fire / Avoidance:</strong> Zone X</td>
+                  <td class="p-2.5"><code>.. + ..</code> or <code>.. - ..</code> <em>(No Zone # announced)</em></td>
+                  <td class="p-2.5 font-semibold text-amber-300">Assume Zone 1! (X + 1 or X - 1, clamped within 1–4 and different from Wave 1).</td>
+                </tr>
+                <tr>
+                  <td class="p-2.5"><strong>Evacuate:</strong> All zones bombarded</td>
+                  <td class="p-2.5"><strong>Change:</strong> <code>Sa.. ..ne has …ang..</code> or <code>…. ...han… …cus fire…</code></td>
+                  <td class="p-2.5 font-semibold text-cyan-300">Ignore Wave 1 Evacuate and follow the new safe or focus-fire zone.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- SECTION 3: Radio Signal Translations -->
+        <div class="space-y-2">
+          <h3 class="font-bold text-cyan-400 uppercase tracking-wider text-xs">3. Intercepted Signal Dictionary</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <div class="font-bold text-cyan-300 mb-2 border-b border-slate-800 pb-1">Zone Numbers & Math</div>
+              <div class="space-y-1 font-mono-code">
+                <div class="flex justify-between"><span class="text-amber-300">zo… ..ne</span><span>zone one</span></div>
+                <div class="flex justify-between"><span class="text-amber-300">..ne tw..</span><span>zone two</span></div>
+                <div class="flex justify-between"><span class="text-amber-300">..on.. ..hre..</span><span>zone three</span></div>
+                <div class="flex justify-between"><span class="text-amber-300">z..e fo..</span><span>zone four</span></div>
+                <div class="flex justify-between"><span class="text-emerald-300">.. + ..</span><span>+</span></div>
+                <div class="flex justify-between"><span class="text-rose-300">.. - ..</span><span>-</span></div>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <div class="font-bold text-cyan-300 mb-2 border-b border-slate-800 pb-1">Number of Players (Units)</div>
+              <div class="space-y-1 font-mono-code">
+                <div class="flex justify-between"><span class="text-amber-300">ze.. u..ts</span><span>zero units</span></div>
+                <div class="flex justify-between"><span class="text-amber-300">on.. un..</span><span>one unit</span></div>
+                <div class="flex justify-between"><span class="text-amber-300">..wo ..its</span><span>two units</span></div>
+                <div class="flex justify-between"><span class="text-amber-300">th.. uni..</span><span>three units</span></div>
+                <div class="flex justify-between"><span class="text-amber-300">..ou.. ..nits..</span><span>four units</span></div>
+                <div class="flex justify-between"><span class="text-amber-300">..ve ..ni..</span><span>five units</span></div>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <div class="font-bold text-cyan-300 mb-2 border-b border-slate-800 pb-1">Avoid & All Zones</div>
+              <div class="space-y-1 font-mono-code text-[11px]">
+                <div class="flex justify-between gap-2"><span class="text-amber-300">… ept …</span><span>except</span></div>
+                <div class="flex justify-between gap-2"><span class="text-amber-300">Eva.. fro.. the zo..</span><span>Evacuate from the zone</span></div>
+                <div class="flex justify-between gap-2"><span class="text-amber-300">..cua.. ..om the …afe …ne</span><span>Evacuate from the safe zone</span></div>
+                <div class="flex justify-between gap-2"><span class="text-amber-300">..vac.. Fr.. ..sign.. zo..</span><span>Evacuate from designated zone</span></div>
+                <div class="flex justify-between gap-2"><span class="text-amber-300">Al… ..ne</span><span>All zone</span></div>
+                <div class="flex justify-between gap-2"><span class="text-amber-300">Com… …ire at all zo..</span><span>Commence fire at all zones</span></div>
+                <div class="flex justify-between gap-2"><span class="text-amber-300">…vac… …very..</span><span>Evacuate everyone</span></div>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 sm:col-span-2 lg:col-span-3">
+              <div class="font-bold text-cyan-300 mb-2 border-b border-slate-800 pb-1">Change & Miscellaneous Calls</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 font-mono-code text-[11px]">
+                <div class="flex justify-between"><span class="text-amber-300">Sa.. ..ne has …ang..</span><span>Safe zone has changed</span></div>
+                <div class="flex justify-between"><span class="text-amber-300">…. ...han… …cus fire…</span><span>Change focus fire to</span></div>
+                <div class="flex justify-between"><span class="text-amber-300">…men… foc.. fi..</span><span>Commence focus fire</span></div>
+                <div class="flex justify-between"><span class="text-amber-300">..uat.. imm..</span><span>Evacuate immediately</span></div>
+                <div class="flex justify-between"><span class="text-amber-300">Fr.. the.. ren.. ..ne</span><span>From the current zone</span></div>
+                <div class="flex justify-between"><span class="text-amber-300">Fr.. the.. des.. ne</span><span>From the designated zone</span></div>
+                <div class="flex justify-between"><span class="text-amber-300">…vac… to the sa.. ..ne</span><span>Evacuate to the safe zone</span></div>
+                <div class="flex justify-between"><span class="text-amber-300">..Fr.. th.. ..arg.. ..ne,</span><span>From the target zone</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SIGNALS = {
+      zones: {
+        1: { raw: "zo… ..ne", text: "zone one" },
+        2: { raw: "..ne tw..", text: "zone two" },
+        3: { raw: "..on.. ..hre..", text: "zone three" },
+        4: { raw: "z..e fo..", text: "zone four" }
+      },
+      math: {
+        "+": { raw: ".. + ..", text: "+" },
+        "-": { raw: ".. - ..", text: "-" }
+      },
+      units: {
+        0: { raw: "ze.. u..ts", text: "zero units" },
+        1: { raw: "on.. un..", text: "one unit" },
+        2: { raw: "..wo ..its", text: "two units" },
+        3: { raw: "th.. uni..", text: "three units" },
+        4: { raw: "..ou.. ..nits..", text: "four units" },
+        5: { raw: "..ve ..ni..", text: "five units" }
+      },
+      avoid: {
+        except: { raw: "… ept …", text: "except" },
+        evacZone: { raw: "Eva.. fro.. the zo..", text: "Evacuate from the zone" },
+        evacSafe: { raw: "..cua.. ..om the …afe …ne", text: "Evacuate from the safe zone" },
+        evacDesig: { raw: "..vac.. Fr.. ..sign.. zo..", text: "Evacuate from the designated zone" }
+      },
+      allZones: {
+        allZone: { raw: "Al… ..ne", text: "All zone" },
+        fireAll: { raw: "Com… …ire at all zo..", text: "Commence fire at all zones" },
+        evacEveryone: { raw: "…vac… …very..", text: "Evacuate everyone" }
+      },
+      change: {
+        safeChanged: { raw: "Sa.. ..ne has …ang..", text: "Safe zone has changed" },
+        changeFocus: { raw: "…. ...han… …cus fire…", text: "Change focus fire to" }
+      },
+      misc: {
+        focusFire: { raw: "…men… foc.. fi..", text: "Commence focus fire" },
+        evacImm: { raw: "..uat.. imm..", text: "Evacuate immediately" },
+        fromCurrent: { raw: "Fr.. the.. ren.. ..ne", text: "From the current zone" },
+        fromDesig: { raw: "Fr.. the.. des.. ne", text: "From the designated zone" },
+        evacToSafe: { raw: "…vac… to the sa.. ..ne", text: "Evacuate to the safe zone" },
+        fromTarget: { raw: "..Fr.. th.. ..arg.. ..ne,", text: "From the target zone" }
+      }
+    };
+
+    const PARTY_MEMBERS = [
+      { name: "Player 1", role: "P1", color: "text-sky-400" },
+      { name: "Player 2", role: "P2", color: "text-emerald-400" },
+      { name: "Player 3", role: "P3", color: "text-rose-400" },
+      { name: "Player 4", role: "P4", color: "text-violet-400" },
+      { name: "Player 5", role: "P5", color: "text-amber-400" }
+    ];
+
+    const BARRIER_SYMBOLS = ["◈", "❖", "⬢", "✦"];
+
+    const state = {
+      roundToken: 0,
+      roundActive: false,
+      wave: 1,
+      playerHasChattedWave1: false,
+      wave2Triggered: false,
+      timerValue: 40.0,
+      timerInterval: null,
+      aiTimeouts: [],
+      revealAlways: false,
+      selectedChoice: null,
+      barrierMapping: [1, 2, 3, 4],
+      scenario: null,
+      stats: {
+        wins: 0,
+        losses: 0,
+        streak: 0
+      }
+    };
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    /**
+     * Evaluates whether a specific zone (1..4) is safe for the active wave state.
+     * In Assignment:
+     * - Zero-unit variant: the announced zone is unsafe; the other 3 zones are safe.
+     * - Standard 2-zone variant: safe ONLY if it is one of the 2 assigned zones AND
+     *   does NOT already have enough members (currentInside < requiredUnits).
+     */
+    function evaluateZoneChoice(waveState, zoneNum) {
+      if (waveState.outsideSafe) {
+        return {
+          passed: false,
+          reason: `All zones are bombarded; choosing Zone ${zoneNum} is unsafe.`
+        };
+      }
+
+      if (waveState.isAssignment) {
+        const assignment = waveState.assignmentInfo;
+        if (assignment.isZeroUnitVariant) {
+          const isBomb = assignment.bombardedZone === zoneNum;
+          return {
+            passed: !isBomb,
+            reason: isBomb
+              ? `Zone ${zoneNum} is bombarded due to the "zero units" call.`
+              : `Zone ${zoneNum} is safe (Zone ${assignment.bombardedZone} is bombarded).`
+          };
+        }
+        if (assignment.order && !assignment.order.includes(zoneNum)) {
+          return {
+            passed: false,
+            reason: `Zone ${zoneNum} is not one of the two assigned zones (${assignment.order.map(z => `Zone ${z}`).join(" and ")}).`
+          };
+        }
+        const entry = assignment.zones[zoneNum];
+        if (!entry) {
+          return {
+            passed: false,
+            reason: `Zone ${zoneNum} is not one of the two assigned zones (${assignment.order.map(z => `Zone ${z}`).join(" and ")}).`
+          };
+        }
+        if (entry.current >= entry.required) {
+          return {
+            passed: false,
+            reason: `Zone ${zoneNum} already has enough members (${entry.current} inside / ${entry.required} required) — choosing a full/satisfied zone is a FAIL!`
+          };
+        }
+        return {
+          passed: true,
+          reason: `Zone ${zoneNum} still needs members (${entry.current} inside / ${entry.required} required).`
+        };
+      }
+
+      const isSafe = waveState.safeZones.includes(zoneNum);
+      return {
+        passed: isSafe,
+        reason: isSafe
+          ? `Zone ${zoneNum} is a safe zone.`
+          : `Zone ${zoneNum} is bombarded.`
+      };
+    }
+
+    function isSameSafeOutcome(wave1SafeZones, wave1OutsideSafe, candidateSafeZones, candidateOutsideSafe) {
+      if (wave1OutsideSafe && candidateOutsideSafe) return true;
+      if (wave1OutsideSafe !== candidateOutsideSafe) return false;
+      const a = [...(wave1SafeZones || [])].sort((x, y) => x - y);
+      const b = [...(candidateSafeZones || [])].sort((x, y) => x - y);
+      if (a.length !== b.length) return false;
+      return a.every((val, idx) => val === b[idx]);
+    }
+
+    /**
+     * Sanitizes a list of clues so there are no duplicate raw signals
+     * and no redundant/conflicting signals (such as pairing "Commence fire at all zones"
+     * with "All zone", or emitting multiple action/calc-ref signals in one wave).
+     */
+    function sanitizeClues(clues) {
+      if (!Array.isArray(clues)) return [];
+
+      const getRole = (item) => {
+        if (!item || !item.raw) return "other";
+        if (item.raw === SIGNALS.allZones.fireAll.raw) return "attack_all";
+        if (item.raw === SIGNALS.misc.focusFire.raw) return "attack_focus";
+        if (item.raw === SIGNALS.change.safeChanged.raw) return "change_safe";
+        if (item.raw === SIGNALS.change.changeFocus.raw) return "change_focus";
+        if (item.raw === SIGNALS.allZones.allZone.raw) return "loc_all";
+        if (item.raw === SIGNALS.avoid.except.raw) return "loc_except";
+        if (
+          item.raw === SIGNALS.misc.fromCurrent.raw ||
+          item.raw === SIGNALS.misc.fromDesig.raw ||
+          item.raw === SIGNALS.misc.fromTarget.raw
+        ) return "calc_ref";
+        if (item.raw === SIGNALS.math["+"].raw || item.raw === SIGNALS.math["-"].raw) return "calc_op";
+        if (Object.values(SIGNALS.zones).some(z => z.raw === item.raw)) return "zone";
+        if (
+          item.raw === SIGNALS.allZones.evacEveryone.raw ||
+          item.raw === SIGNALS.misc.evacImm.raw ||
+          item.raw === SIGNALS.avoid.evacZone.raw ||
+          item.raw === SIGNALS.avoid.evacDesig.raw ||
+          item.raw === SIGNALS.misc.evacToSafe.raw ||
+          item.raw === SIGNALS.avoid.evacSafe.raw
+        ) return "action";
+        return "other";
+      };
+
+      const seenRaws = new Set();
+      const seenRoles = new Set();
+      const result = [];
+
+      for (const item of clues) {
+        if (!item || !item.raw) continue;
+        if (seenRaws.has(item.raw)) continue;
+
+        const role = getRole(item);
+        if (role === "loc_all" && seenRoles.has("attack_all")) continue;
+        if (role === "attack_all" && seenRoles.has("loc_all")) continue;
+        if (role === "action" && seenRoles.has("action")) continue;
+        if (role === "calc_ref" && seenRoles.has("calc_ref")) continue;
+
+        seenRaws.add(item.raw);
+        seenRoles.add(role);
+        result.push(item);
+      }
+
+      return result;
+    }
+
+    /**
+     * SCENARIO GENERATOR
+     */
+    function generateScenario() {
+      const initialCallTypes = ["Assignment", "Focus Fire", "Avoidance", "Evacuate"];
+      const callType = initialCallTypes[randInt(0, initialCallTypes.length - 1)];
+      const hasWave2 = callType !== "Assignment" && Math.random() < 0.5;
+
+      let wave1Clues = [];
+      let wave1Summary = "";
+      let wave1SafeZones = [];
+      let wave1OutsideSafe = false;
+      let wave1ExplanationSteps = [];
+      let wave1BaseZone = randInt(1, 4);
+      let wave1Family = null;
+      let assignmentInfo = null;
+      let wave1PartyDistribution = null;
+
+      if (callType === "Assignment") {
+        const isZeroUnitVariant = Math.random() < 0.15;
+
+        if (isZeroUnitVariant) {
+          const zBomb = randInt(1, 4);
+          const otherZones = [1, 2, 3, 4].filter(z => z !== zBomb);
+          const zeroBundleRaw = `${SIGNALS.zones[zBomb].raw}  ${SIGNALS.units[0].raw}`;
+
+          assignmentInfo = {
+            isZeroUnitVariant: true,
+            bombardedZone: zBomb,
+            order: [],
+            otherZones,
+            zones: {
+              1: { required: 0, current: 0 },
+              2: { required: 0, current: 0 },
+              3: { required: 0, current: 0 },
+              4: { required: 0, current: 0 }
+            }
+          };
+
+          wave1SafeZones = otherZones.sort((a, b) => a - b);
+          wave1OutsideSafe = false;
+          wave1Summary = `[Assignment — Zero Units] ${SIGNALS.zones[zBomb].text} + ${SIGNALS.units[0].text} → Zone ${zBomb} bombarded, Zones ${wave1SafeZones.join(", ")} safe`;
+          wave1ExplanationSteps.push(
+            `Wave 1 (Assignment — Zero Units): "${SIGNALS.zones[zBomb].text} ${SIGNALS.units[0].text}" means Zone ${zBomb} is unsafe/bombarded; Zones ${wave1SafeZones.join(", ")} are safe.`
+          );
+
+          wave1PartyDistribution = [{ raw: zeroBundleRaw }, null, null, null, null, null];
+        } else {
+          const twoZones = shuffle([1, 2, 3, 4]).slice(0, 2);
+          const zA = twoZones[0];
+          const zB = twoZones[1];
+          const otherZones = [1, 2, 3, 4].filter(z => z !== zA && z !== zB);
+
+          const assignmentSplits = [
+            [1, 5],
+            [2, 4],
+            [3, 3],
+            [4, 2],
+            [5, 1]
+          ];
+          const [rA, rB] = assignmentSplits[randInt(0, assignmentSplits.length - 1)];
+
+          const hasOffZoneMembers = Math.random() < 0.55;
+          let cA = 0;
+          let cB = 0;
+          const offZoneCounts = { [otherZones[0]]: 0, [otherZones[1]]: 0 };
+
+          // Placement rule: at least one called zone is ALWAYS either
+          //   - FULL         (current === required)      -> already satisfied, joining it FAILS
+          //   - ALMOST FULL  (current === required - 1)  -> the player completes it, joining it WINS
+          // Most rounds use "almost full" (winnable); a small share (UNWINNABLE_ASSIGNMENT_CHANCE)
+          // only have a "full" zone, so no choice can win.
+          // Note: an unwinnable round needs at least 1 member standing outside the called zones;
+          // otherwise the 5 members inside the 2 zones (required total = 6) would force the other zone
+          // to be exactly 1 short.
+          const UNWINNABLE_ASSIGNMENT_CHANCE = 0.2;
+          const wantUnwinnable = Math.random() < UNWINNABLE_ASSIGNMENT_CHANCE;
+          let targetIsA = Math.random() < 0.5;
+          // A full zone of 5 would leave nobody to stand off-zone, so use the other zone as the full one.
+          if (wantUnwinnable && (targetIsA ? rA : rB) === 5) targetIsA = !targetIsA;
+          const targetRequired = targetIsA ? rA : rB;
+          const targetCurrent = wantUnwinnable ? targetRequired : targetRequired - 1;
+          const remainingMembers = 5 - targetCurrent; // >= 1 whenever the target is not a full zone of 5
+          const useOffZoneMembers = wantUnwinnable || hasOffZoneMembers;
+          const offTotal = (useOffZoneMembers && remainingMembers >= 1)
+            ? randInt(1, Math.min(4, remainingMembers))
+            : 0;
+          const otherCalledCurrent = remainingMembers - offTotal;
+
+          cA = targetIsA ? targetCurrent : otherCalledCurrent;
+          cB = targetIsA ? otherCalledCurrent : targetCurrent;
+
+          if (offTotal > 0) {
+            const firstOffCount = randInt(0, offTotal);
+            offZoneCounts[otherZones[0]] = firstOffCount;
+            offZoneCounts[otherZones[1]] = offTotal - firstOffCount;
+          }
+
+          assignmentInfo = {
+            isZeroUnitVariant: false,
+            order: [zA, zB],
+            otherZones,
+            zones: {
+              [zA]: { required: rA, current: cA },
+              [zB]: { required: rB, current: cB },
+              [otherZones[0]]: { required: 0, current: offZoneCounts[otherZones[0]] },
+              [otherZones[1]]: { required: 0, current: offZoneCounts[otherZones[1]] }
+            }
+          };
+
+          const requiredBundles = [
+            { raw: `${SIGNALS.zones[zA].raw}  ${SIGNALS.units[rA].raw}`, isRequiredBundle: true },
+            { raw: `${SIGNALS.zones[zB].raw}  ${SIGNALS.units[rB].raw}`, isRequiredBundle: true }
+          ];
+
+          const openZones = [zA, zB].filter(z => assignmentInfo.zones[z].current < assignmentInfo.zones[z].required);
+
+          wave1SafeZones = openZones.sort((a, b) => a - b);
+          wave1OutsideSafe = false;
+
+          const activeOffZones = otherZones.filter(z => offZoneCounts[z] > 0);
+          const offZoneText = activeOffZones.length > 0
+            ? ` | Also standing: ${activeOffZones.map(z => `Zone ${z} (${offZoneCounts[z]})`).join(", ")}`
+            : "";
+
+          wave1Summary = `[Assignment — 2 Zones] ${SIGNALS.zones[zA].text} needs ${rA} (${cA} already inside) | ${SIGNALS.zones[zB].text} needs ${rB} (${cB} already inside)${offZoneText} — Total standing = 5/6 (missing 1: you)`;
+          wave1ExplanationSteps.push(
+            `Wave 1 (Assignment): Zone ${zA} requires ${rA} (${cA} already inside) and Zone ${zB} requires ${rB} (${cB} already inside). Total required = ${rA + rB} (valid 6-member split).`
+          );
+          // Zones not named in the signal can never be safe.
+          wave1ExplanationSteps.push(
+            `${[...otherZones].sort((x, y) => x - y).map(z => `Zone ${z}`).join(" and ")} (not mentioned in the signal) are not safe zones.`
+          );
+          wave1ExplanationSteps.push(
+            `Current Occupancy: 5 other party members are already standing in zones (6 - 1 = 5), missing 1 member (you).`
+          );
+
+          // Both called zones are safe spots in theory; only a zone that is exactly 1 member short can be completed by you.
+          const zoneCount = z => `Zone ${z} (${assignmentInfo.zones[z].current}/${assignmentInfo.zones[z].required})`;
+          const whyNotCompletable = z => {
+            const e = assignmentInfo.zones[z];
+            if (e.current === e.required) return "already has enough members";
+            if (e.current > e.required) return "already has too many members";
+            return `${e.required - e.current} members short`;
+          };
+          const calledZonesSorted = [zA, zB].sort((x, y) => x - y);
+          const completableZones = calledZonesSorted.filter(z => assignmentInfo.zones[z].current + 1 === assignmentInfo.zones[z].required);
+          const blockedZones = calledZonesSorted.filter(z => !completableZones.includes(z));
+          if (completableZones.length > 0) {
+            let correctText = `Correct choice: ${completableZones.map(zoneCount).join(" or ")} — exactly 1 member short, so you complete it.`;
+            blockedZones.forEach(z => {
+              correctText += ` ${zoneCount(z)} is still a safe spot in theory, but the party is positioned wrong (${whyNotCompletable(z)}), so choosing it fails.`;
+            });
+            wave1ExplanationSteps.push(correctText);
+          } else {
+            wave1ExplanationSteps.push(
+              `No winning choice this round: ${blockedZones.map(z => `${zoneCount(z)}: ${whyNotCompletable(z)}`).join("; ")} — both are still safe spots in theory, but the party is positioned wrong, so one more member cannot fix it.`
+            );
+          }
+
+          wave1PartyDistribution = distributeAssignmentCluesToParty(requiredBundles);
+        }
+      } else if (callType === "Focus Fire") {
+        const z = wave1BaseZone;
+        const evacAction = Math.random() < 0.5 ? SIGNALS.avoid.evacZone : SIGNALS.avoid.evacDesig;
+        wave1Clues = sanitizeClues([
+          SIGNALS.misc.focusFire,
+          SIGNALS.zones[z],
+          evacAction
+        ]);
+        wave1Summary = `[Focus Fire] ${SIGNALS.misc.focusFire.text} + ${SIGNALS.zones[z].text} + ${evacAction.text}`;
+        wave1SafeZones = [1, 2, 3, 4].filter(n => n !== z);
+        wave1OutsideSafe = false;
+        wave1Family = "Focus Fire";
+        wave1ExplanationSteps.push(`Wave 1 (Focus Fire): Zone ${z} is bombarded. Safe zones: ${wave1SafeZones.join(", ")}.`);
+      } else if (callType === "Avoidance") {
+        const z = wave1BaseZone;
+        wave1Clues = sanitizeClues([
+          SIGNALS.allZones.fireAll,
+          SIGNALS.avoid.except,
+          SIGNALS.zones[z],
+          SIGNALS.misc.evacToSafe
+        ]);
+        wave1Summary = `[Avoidance] ${SIGNALS.allZones.fireAll.text} + ${SIGNALS.avoid.except.text} + ${SIGNALS.zones[z].text} + ${SIGNALS.misc.evacToSafe.text}`;
+        wave1SafeZones = [z];
+        wave1OutsideSafe = false;
+        wave1Family = "Avoidance";
+        wave1ExplanationSteps.push(`Wave 1 (Avoidance): All zones except Zone ${z} are bombarded; evacuate to safe Zone ${z}.`);
+      } else if (callType === "Evacuate") {
+        const evacAction = Math.random() < 0.5 ? SIGNALS.allZones.evacEveryone : SIGNALS.misc.evacImm;
+        const includeAllZone = Math.random() < 0.5;
+        wave1Clues = sanitizeClues(
+          includeAllZone
+            ? [SIGNALS.allZones.allZone, evacAction]
+            : [SIGNALS.allZones.fireAll, evacAction]
+        );
+        wave1Summary = `[Evacuate] ${wave1Clues.map(c => c.text).join(" + ")}`;
+        wave1SafeZones = [];
+        wave1OutsideSafe = true;
+        wave1Family = null;
+        wave1ExplanationSteps.push(
+          `Wave 1 (Evacuate): All 4 zones are bombarded; "${evacAction.text}" instructs everyone to stay OUTSIDE ALL ZONE.`
+        );
+      }
+
+      if (!wave1PartyDistribution) {
+        wave1PartyDistribution = distributeCluesToParty(wave1Clues);
+      }
+
+      const wave1State = {
+        isAssignment: callType === "Assignment",
+        assignmentInfo,
+        safeZones: [...wave1SafeZones],
+        outsideSafe: wave1OutsideSafe,
+        explanationSteps: [...wave1ExplanationSteps]
+      };
+
+      let wave2Data = null;
+
+      if (hasWave2) {
+        const isFocusFamily = wave1Family === "Focus Fire";
+        const isAvoidFamily = wave1Family === "Avoidance";
+        const canCalculate = isFocusFamily || isAvoidFamily;
+
+        const w2Options = canCalculate
+          ? ["calc_explicit", "calc_implicit_one", "change_direct"]
+          : ["change_direct"];
+
+        const w2Mode = w2Options[randInt(0, w2Options.length - 1)];
+        let w2Clues = [];
+        let w2Summary = "";
+        let w2SafeZones = [];
+        let w2OutsideSafe = false;
+        const w2ExplanationSteps = [...wave1ExplanationSteps];
+
+        if (w2Mode === "change_direct") {
+          if (isFocusFamily) {
+            const diffFocusZones = [1, 2, 3, 4].filter(focusZ => {
+              const candSafe = [1, 2, 3, 4].filter(n => n !== focusZ);
+              return !isSameSafeOutcome(wave1SafeZones, wave1OutsideSafe, candSafe, false);
+            });
+            const newFocusZ = diffFocusZones[randInt(0, diffFocusZones.length - 1)];
+            const evacAction = Math.random() < 0.5 ? SIGNALS.avoid.evacZone : SIGNALS.avoid.evacDesig;
+            w2Clues = sanitizeClues([SIGNALS.change.changeFocus, SIGNALS.zones[newFocusZ], evacAction]);
+            w2SafeZones = [1, 2, 3, 4].filter(n => n !== newFocusZ);
+            w2OutsideSafe = false;
+            w2Summary = `[Change — Focus Fire] ${SIGNALS.change.changeFocus.text} + ${SIGNALS.zones[newFocusZ].text} + ${evacAction.text}`;
+            w2ExplanationSteps.push(`Wave 2 (Focus Fire Change): Avoid Zone ${newFocusZ}. Safe zones: ${w2SafeZones.join(", ")}.`);
+          } else if (isAvoidFamily) {
+            const diffZones = [1, 2, 3, 4].filter(
+              n => !isSameSafeOutcome(wave1SafeZones, wave1OutsideSafe, [n], false)
+            );
+            const newSafeZ = diffZones[randInt(0, diffZones.length - 1)];
+            w2Clues = sanitizeClues([SIGNALS.change.safeChanged, SIGNALS.zones[newSafeZ], SIGNALS.misc.evacToSafe]);
+            w2SafeZones = [newSafeZ];
+            w2OutsideSafe = false;
+            w2Summary = `[Change — Avoidance] ${SIGNALS.change.safeChanged.text} + ${SIGNALS.zones[newSafeZ].text} + ${SIGNALS.misc.evacToSafe.text}`;
+            w2ExplanationSteps.push(`Wave 2 (Avoidance Change): Safe zone changed to Zone ${newSafeZ}.`);
+          } else {
+            if (Math.random() < 0.5) {
+              const newSafeZ = randInt(1, 4);
+              w2Clues = sanitizeClues([SIGNALS.change.safeChanged, SIGNALS.zones[newSafeZ], SIGNALS.misc.evacToSafe]);
+              w2SafeZones = [newSafeZ];
+              w2OutsideSafe = false;
+              w2Summary = `[Change — Avoidance] ${SIGNALS.change.safeChanged.text} + ${SIGNALS.zones[newSafeZ].text} + ${SIGNALS.misc.evacToSafe.text}`;
+              w2ExplanationSteps.push(`Wave 2 (Change): Ignore Wave 1 Evacuate! Enter safe Zone ${newSafeZ}.`);
+            } else {
+              const newFocusZ = randInt(1, 4);
+              const evacAction = Math.random() < 0.5 ? SIGNALS.avoid.evacZone : SIGNALS.avoid.evacDesig;
+              w2Clues = sanitizeClues([SIGNALS.change.changeFocus, SIGNALS.zones[newFocusZ], evacAction]);
+              w2SafeZones = [1, 2, 3, 4].filter(n => n !== newFocusZ);
+              w2OutsideSafe = false;
+              w2Summary = `[Change — Focus Fire] ${SIGNALS.change.changeFocus.text} + ${SIGNALS.zones[newFocusZ].text} + ${evacAction.text}`;
+              w2ExplanationSteps.push(`Wave 2 (Change): Ignore Wave 1 Evacuate! Avoid Zone ${newFocusZ}; safe zones: ${w2SafeZones.join(", ")}.`);
+            }
+          }
+        } else {
+          let op = "+";
+          let operand = 1;
+
+          if (w2Mode === "calc_implicit_one") {
+            operand = 1;
+            const candidates = [];
+            for (const candidateOp of ["+", "-"]) {
+              const res = candidateOp === "+" ? wave1BaseZone + 1 : wave1BaseZone - 1;
+              if (res >= 1 && res <= 4) {
+                const candSafe = isAvoidFamily
+                  ? [res]
+                  : [1, 2, 3, 4].filter(n => n !== res);
+                if (!isSameSafeOutcome(wave1SafeZones, wave1OutsideSafe, candSafe, false)) {
+                  candidates.push(candidateOp);
+                }
+              }
+            }
+            op = candidates.length > 0
+              ? candidates[randInt(0, candidates.length - 1)]
+              : (wave1BaseZone < 4 ? "+" : "-");
+          } else {
+            const validPairs = [];
+            for (const candidateOp of ["+", "-"]) {
+              for (let b = 1; b <= 4; b++) {
+                const res = candidateOp === "+" ? wave1BaseZone + b : wave1BaseZone - b;
+                if (res >= 1 && res <= 4) {
+                  const candSafe = isAvoidFamily
+                    ? [res]
+                    : [1, 2, 3, 4].filter(n => n !== res);
+                  if (!isSameSafeOutcome(wave1SafeZones, wave1OutsideSafe, candSafe, false)) {
+                    validPairs.push({ op: candidateOp, b, res });
+                  }
+                }
+              }
+            }
+            const picked = validPairs[randInt(0, validPairs.length - 1)];
+            op = picked.op;
+            operand = picked.b;
+          }
+
+          const resultZone = op === "+" ? wave1BaseZone + operand : wave1BaseZone - operand;
+
+          if (isAvoidFamily) {
+            const calcRefs = [SIGNALS.misc.fromCurrent, SIGNALS.misc.fromDesig, SIGNALS.misc.fromTarget];
+            const pickedCalcRef = calcRefs[randInt(0, calcRefs.length - 1)];
+            const clues = [
+              SIGNALS.change.safeChanged,
+              pickedCalcRef,
+              SIGNALS.math[op]
+            ];
+            if (w2Mode === "calc_explicit") {
+              clues.push(SIGNALS.zones[operand]);
+            }
+            clues.push(SIGNALS.misc.evacToSafe);
+
+            w2Clues = sanitizeClues(clues);
+            w2SafeZones = [resultZone];
+            w2OutsideSafe = false;
+            w2Summary = w2Mode === "calc_explicit"
+              ? `[Calculation — Avoidance] ${SIGNALS.change.safeChanged.text} + ${pickedCalcRef.text} + ${SIGNALS.math[op].text} + ${SIGNALS.zones[operand].text} + ${SIGNALS.misc.evacToSafe.text}`
+              : `[Calculation — Avoidance] ${SIGNALS.change.safeChanged.text} + ${pickedCalcRef.text} + ${SIGNALS.math[op].text} (implicit zone one) + ${SIGNALS.misc.evacToSafe.text}`;
+            w2ExplanationSteps.push(
+              `Wave 2 (Avoidance Calculation): "${pickedCalcRef.text}" — Zone ${wave1BaseZone} ${op} ${operand}${w2Mode === "calc_implicit_one" ? " (implicit zone one)" : ""} = Zone ${resultZone} → Enter safe Zone ${resultZone}.`
+            );
+          } else {
+            const calcRefs = [SIGNALS.misc.fromCurrent, SIGNALS.misc.fromDesig];
+            const pickedCalcRef = calcRefs[randInt(0, calcRefs.length - 1)];
+            const evacAction = Math.random() < 0.5 ? SIGNALS.avoid.evacZone : SIGNALS.avoid.evacDesig;
+            const clues = [
+              SIGNALS.change.changeFocus,
+              pickedCalcRef,
+              SIGNALS.math[op]
+            ];
+            if (w2Mode === "calc_explicit") {
+              clues.push(SIGNALS.zones[operand]);
+            }
+            clues.push(evacAction);
+
+            w2Clues = sanitizeClues(clues);
+            w2SafeZones = [1, 2, 3, 4].filter(n => n !== resultZone);
+            w2OutsideSafe = false;
+            w2Summary = w2Mode === "calc_explicit"
+              ? `[Calculation — Focus Fire] ${SIGNALS.change.changeFocus.text} + ${pickedCalcRef.text} + ${SIGNALS.math[op].text} + ${SIGNALS.zones[operand].text} + ${evacAction.text}`
+              : `[Calculation — Focus Fire] ${SIGNALS.change.changeFocus.text} + ${pickedCalcRef.text} + ${SIGNALS.math[op].text} (implicit zone one) + ${evacAction.text}`;
+            w2ExplanationSteps.push(
+              `Wave 2 (Focus Fire Calculation): "${pickedCalcRef.text}" — Zone ${wave1BaseZone} ${op} ${operand}${w2Mode === "calc_implicit_one" ? " (implicit zone one)" : ""} = Zone ${resultZone} → Avoid Zone ${resultZone} (Safe: ${w2SafeZones.join(", ")}).`
+            );
+          }
+        }
+
+        wave2Data = {
+          clues: w2Clues,
+          summary: w2Summary,
+          partyDistribution: distributeCluesToParty(w2Clues),
+          waveState: {
+            isAssignment: false,
+            assignmentInfo: null,
+            safeZones: w2SafeZones,
+            outsideSafe: w2OutsideSafe,
+            explanationSteps: w2ExplanationSteps
+          }
+        };
+      }
+
+      return {
+        callType,
+        hasWave2,
+        assignmentInfo,
+        wave1Summary,
+        wave1PartyDistribution,
+        wave1State,
+        wave2Data
+      };
+    }
+
+    function distributeAssignmentCluesToParty(requiredBundles) {
+      const slots = new Array(6).fill(null);
+      const shuffledRequired = shuffle(requiredBundles);
+
+      slots[0] = { raw: shuffledRequired[0].raw };
+      const aiSlot = randInt(1, 5);
+      slots[aiSlot] = { raw: shuffledRequired[1].raw };
+
+      return slots;
+    }
+
+    function distributeCluesToParty(clues) {
+      const uniqueClues = sanitizeClues(clues);
+      const shuffledClues = shuffle(uniqueClues);
+      const slots = new Array(6).fill(null);
+
+      slots[0] = shuffledClues[0];
+
+      const aiIndices = shuffle([1, 2, 3, 4, 5]);
+      for (let i = 1; i < shuffledClues.length; i++) {
+        if (i - 1 < aiIndices.length) {
+          slots[aiIndices[i - 1]] = shuffledClues[i];
+        }
+      }
+
+      return slots;
+    }
+
+    function syncStatsDisplay() {
+      const mapping = [
+        ["stat-win", state.stats.wins],
+        ["stat-win-mobile", state.stats.wins],
+        ["stat-loss", state.stats.losses],
+        ["stat-loss-mobile", state.stats.losses],
+        ["stat-streak", state.stats.streak],
+        ["stat-streak-mobile", state.stats.streak]
+      ];
+      mapping.forEach(([id, val]) => {
+        try {
+          const el = document.getElementById(id);
+          if (el) el.textContent = String(val);
+        } catch (_e) {
+          // Ignore individual badge errors
+        }
+      });
+    }
+
+    function applyStandbyArenaUi() {
+      try {
+        const prophecyBox = document.getElementById("my-prophecy-box");
+        if (prophecyBox) {
+          prophecyBox.classList.remove("wave2-alert", "border-amber-400");
+          prophecyBox.classList.add("border-slate-600/90");
+        }
+
+        const waveBadge = document.getElementById("wave-badge");
+        if (waveBadge) {
+          waveBadge.classList.remove("hidden");
+          waveBadge.textContent = "WAVE 1";
+          waveBadge.className = "px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-[10px]";
+        }
+
+        const prophecyTextEl = document.getElementById("my-prophecy-text");
+        if (prophecyTextEl) {
+          const playerClue = state.scenario && Array.isArray(state.scenario.wave1PartyDistribution)
+            ? state.scenario.wave1PartyDistribution[0]
+            : null;
+          prophecyTextEl.textContent = playerClue && playerClue.raw ? playerClue.raw : "";
+        }
+
+        const wave2Pill = document.getElementById("wave2-status-pill");
+        if (wave2Pill) {
+          wave2Pill.textContent = "Wave 2: 50% at 30.0s (not Assignment)";
+          wave2Pill.className = "text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400";
+        }
+
+        for (let i = 0; i < 4; i++) {
+          const btn = document.getElementById(`barrier-btn-${i}`);
+          if (btn) {
+            btn.disabled = false;
+            btn.className = "barrier-btn group h-36 sm:h-44 rounded-xl bg-slate-900/95 hover:bg-cyan-950/50 border-2 border-slate-600 hover:border-cyan-400 flex flex-col items-center justify-center p-3 transition-all shadow-lg relative cursor-pointer";
+          }
+          updateBarrierRevealLabel(i, false);
+        }
+
+        const outsideBtn = document.getElementById("outside-btn");
+        if (outsideBtn) {
+          outsideBtn.disabled = false;
+          outsideBtn.className = "w-full rounded-xl bg-slate-900/90 hover:bg-indigo-950/50 border-2 border-slate-600 hover:border-indigo-400 flex flex-col items-center justify-center p-4 text-center transition-all shadow-xl group cursor-pointer";
+        }
+        const outsideBadge = document.getElementById("outside-choice-badge");
+        if (outsideBadge) outsideBadge.classList.add("hidden");
+      } catch (_uiErr) {
+        // Keep round initialization running
+      }
+    }
+
+    /**
+     * START / RESTART CALL
+     */
+    function startNewRound() {
+      clearTimersAndTimeouts();
+      state.roundActive = false;
+
+      const nextMapping = shuffle([1, 2, 3, 4]);
+      let nextScenario = null;
+      try {
+        nextScenario = generateScenario();
+      } catch (_genErr) {
+        nextScenario = {
+          callType: "Evacuate",
+          hasWave2: false,
+          assignmentInfo: null,
+          wave1Summary: "[Evacuate] Commence fire at all zones + Evacuate everyone",
+          wave1PartyDistribution: [SIGNALS.allZones.fireAll, SIGNALS.allZones.evacEveryone, null, null, null, null],
+          wave1State: {
+            isAssignment: false,
+            assignmentInfo: null,
+            safeZones: [],
+            outsideSafe: true,
+            explanationSteps: ["Wave 1 (Evacuate): All 4 zones are bombarded; stay OUTSIDE ALL ZONE."]
+          },
+          wave2Data: null
+        };
+      }
+
+      const roundToken = (Number(state.roundToken) || 0) + 1;
+      state.roundToken = roundToken;
+      state.barrierMapping = nextMapping;
+      state.scenario = nextScenario;
+      state.roundActive = true;
+      state.wave = 1;
+      state.playerHasChattedWave1 = false;
+      state.wave2Triggered = false;
+      state.selectedChoice = null;
+      state.timerValue = 40.0;
+
+      updateTimerDisplay();
+      const getNow = () => (typeof performance !== "undefined" && typeof performance.now === "function")
+        ? performance.now()
+        : Date.now();
+      let lastTick = getNow();
+
+      const intervalId = setInterval(() => {
+        if (!state.roundActive || state.roundToken !== roundToken) {
+          clearInterval(intervalId);
+          return;
+        }
+        const now = getNow();
+        const elapsedSec = Math.max(0, (now - lastTick) / 1000);
+        lastTick = now;
+
+        state.timerValue = Math.max(0, +(state.timerValue - elapsedSec).toFixed(1));
+        updateTimerDisplay();
+
+        // Auto-trigger Wave 2 check 10s after start (when timer reaches 30.0s)
+        if (!state.wave2Triggered && state.timerValue <= 30.0) {
+          state.wave2Triggered = true;
+          if (state.scenario && state.scenario.hasWave2 && state.scenario.wave2Data) {
+            triggerWave2();
+          } else {
+            const pill = document.getElementById("wave2-status-pill");
+            if (pill) {
+              pill.textContent = "No Wave 2 signal";
+              pill.className = "text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-600/60 font-semibold";
+            }
+            appendChatMessage("system", "No Wave 2 signal");
+          }
+        }
+
+        if (state.timerValue <= 0) {
+          const activeChoice = state.selectedChoice;
+          resolveRound(
+            activeChoice ? activeChoice.type : null,
+            activeChoice ? activeChoice.barrierIndex : null,
+            !activeChoice
+          );
+        }
+      }, 100);
+      state.timerInterval = intervalId;
+
+      syncStatsDisplay();
+
+      const startBtn = document.getElementById("start-restart-btn");
+      if (startBtn) {
+        startBtn.textContent = "↻ RESTART";
+        startBtn.className = "px-4 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 active:scale-95 text-slate-950 font-extrabold tracking-wide shadow-lg shadow-cyan-500/20 transition cursor-pointer";
+      }
+
+      const statusDot = document.getElementById("status-dot");
+      const statusLabel = document.getElementById("status-label");
+      if (statusDot) statusDot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-pulse";
+      if (statusLabel) statusLabel.textContent = "ACTIVE // PARTY 6/6";
+
+      const chatBox = document.getElementById("chat-messages");
+      if (chatBox) {
+        try {
+          chatBox.replaceChildren();
+        } catch (_rcErr) {
+          chatBox.textContent = "";
+        }
+        try {
+          chatBox.scrollTop = 0;
+        } catch (_scErr) {
+          // Ignore scrollTop errors
+        }
+      }
+
+      const chatInput = document.getElementById("chat-input");
+      if (chatInput) {
+        chatInput.value = "";
+        chatInput.disabled = false;
+      }
+
+      applyStandbyArenaUi();
+      const startMsgText = "📡 Call started! Share your Intercepted Radio Signal in chat.";
+      appendChatMessage("system", startMsgText);
+
+      const prophecyTextEl = document.getElementById("my-prophecy-text");
+      if (prophecyTextEl) {
+        const pClue = state.scenario && Array.isArray(state.scenario.wave1PartyDistribution)
+          ? state.scenario.wave1PartyDistribution[0]
+          : null;
+        prophecyTextEl.textContent = pClue && pClue.raw ? String(pClue.raw) : "";
+      }
+      if (chatBox && chatBox.children.length === 0) {
+        const fallbackNote = document.createElement("div");
+        fallbackNote.textContent = startMsgText;
+        chatBox.appendChild(fallbackNote);
+      }
+
+      scheduleAiChatWave(state.scenario.wave1PartyDistribution, roundToken);
+    }
+
+    function quickFillMySignal() {
+      if (!state.scenario || !state.roundActive) return;
+      const input = document.getElementById("chat-input");
+      const currentClue = state.wave === 1
+        ? state.scenario.wave1PartyDistribution[0]
+        : (state.scenario.wave2Data ? state.scenario.wave2Data.partyDistribution[0] : null);
+      if (!currentClue) return;
+      input.value = currentClue.raw;
+      input.focus();
+    }
+
+    /**
+     * Triggers Wave 2 (50% probability at 30.0s; 30% chance player receives no Wave 2 signal).
+     */
+    function triggerWave2() {
+      state.wave = 2;
+      state.wave2Triggered = true;
+      if (state.timerValue < 10.0) {
+        state.timerValue = 10.0;
+      }
+
+      const hadEarlySelection = state.selectedChoice !== null;
+      let unchosenLabel = "";
+      if (hadEarlySelection) {
+        unchosenLabel = state.selectedChoice.type === "outside"
+          ? "OUTSIDE ALL ZONE"
+          : `Barrier ${["A", "B", "C", "D"][state.selectedChoice.barrierIndex]}`;
+        unchooseSelection();
+      }
+
+      const prophecyBox = document.getElementById("my-prophecy-box");
+      prophecyBox.classList.add("wave2-alert", "border-amber-400");
+      prophecyBox.classList.remove("border-slate-600/90");
+
+      const waveBadge = document.getElementById("wave-badge");
+      waveBadge.textContent = "WAVE 2";
+      waveBadge.className = "px-2 py-0.5 rounded bg-amber-500/30 text-amber-200 border border-amber-400 text-[10px] font-bold animate-pulse";
+
+      const playerMissesWave2 = Math.random() < 0.30;
+      const playerW2Clue = playerMissesWave2 ? null : state.scenario.wave2Data.partyDistribution[0];
+      document.getElementById("my-prophecy-text").textContent = playerW2Clue ? playerW2Clue.raw : "";
+
+      document.getElementById("wave2-status-pill").textContent = hadEarlySelection
+        ? "⚠️ WAVE 2 — EARLIER CHOICE UNCHOSEN!"
+        : "⚠️ WAVE 2 ACTIVE";
+      document.getElementById("wave2-status-pill").className = "text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40 font-bold";
+
+      appendChatMessage("wave2", `⚠️ WAVE 2 SIGNAL INTERCEPTED! ${state.timerValue.toFixed(1)}s remaining on timer!`);
+      if (hadEarlySelection) {
+        appendChatMessage(
+          "unchoose",
+          `↩️ Your earlier selection (${unchosenLabel}) was UNCHOSEN because Wave 2 arrived! Re-evaluate and choose again.`
+        );
+      }
+
+      scheduleAiChatWave(state.scenario.wave2Data.partyDistribution, state.roundToken);
+      updateTimerDisplay();
+    }
+
+    function selectAnswer(choiceType, barrierIndex) {
+      if (!state.roundActive) return;
+
+      const isSameChoice =
+        state.selectedChoice &&
+        state.selectedChoice.type === choiceType &&
+        state.selectedChoice.barrierIndex === barrierIndex;
+
+      if (isSameChoice) {
+        unchooseSelection();
+        appendChatMessage("system", "↩️ Selection cleared. Choose a ZONE or OUTSIDE ALL ZONE (result resolves at timeout).");
+        return;
+      }
+
+      state.selectedChoice = { type: choiceType, barrierIndex };
+      applySelectionVisuals();
+
+      const label = choiceType === "outside"
+        ? "OUTSIDE ALL ZONE"
+        : `Barrier ${["A", "B", "C", "D"][barrierIndex]}`;
+
+      const wave2Note = (state.wave === 1 && !state.wave2Triggered)
+        ? " (Wave 2 clears if triggered)"
+        : " (Resolves at timeout)";
+
+      document.getElementById("wave2-status-pill").textContent = `Selected: ${label}${wave2Note}`;
+      document.getElementById("wave2-status-pill").className = "text-[10px] px-2 py-0.5 rounded bg-cyan-950 text-cyan-200 border border-cyan-400/40 font-semibold";
+      appendChatMessage("system", `🎯 Selected: ${label}.${wave2Note}`);
+    }
+
+    function unchooseSelection() {
+      state.selectedChoice = null;
+      applySelectionVisuals();
+    }
+
+    function applySelectionVisuals() {
+      if (!state.roundActive) return;
+
+      for (let i = 0; i < 4; i++) {
+        const btn = document.getElementById(`barrier-btn-${i}`);
+        const isSelected =
+          state.selectedChoice &&
+          state.selectedChoice.type === "barrier" &&
+          state.selectedChoice.barrierIndex === i;
+
+        if (isSelected) {
+          btn.className = "barrier-btn selected-choice group h-36 sm:h-44 rounded-xl bg-cyan-950/80 border-2 border-cyan-300 flex flex-col items-center justify-center p-3 transition-all shadow-lg relative cursor-pointer";
+        } else {
+          btn.className = "barrier-btn group h-36 sm:h-44 rounded-xl bg-slate-900/95 hover:bg-cyan-950/50 border-2 border-slate-600 hover:border-cyan-400 flex flex-col items-center justify-center p-3 transition-all shadow-lg relative cursor-pointer";
+        }
+      }
+
+      const outsideBtn = document.getElementById("outside-btn");
+      const outsideBadge = document.getElementById("outside-choice-badge");
+      const isOutsideSelected = state.selectedChoice && state.selectedChoice.type === "outside";
+
+      if (isOutsideSelected) {
+        outsideBtn.className = "w-full selected-outside rounded-xl bg-indigo-950/80 border-2 border-indigo-300 flex flex-col items-center justify-center p-4 text-center transition-all shadow-xl group cursor-pointer";
+        outsideBadge.classList.remove("hidden");
+      } else {
+        outsideBtn.className = "w-full rounded-xl bg-slate-900/90 hover:bg-indigo-950/50 border-2 border-slate-600 hover:border-indigo-400 flex flex-col items-center justify-center p-4 text-center transition-all shadow-xl group cursor-pointer";
+        outsideBadge.classList.add("hidden");
+      }
+    }
+
+    function resolveRound(choiceType, barrierIndex, isTimeout) {
+      state.roundActive = false;
+      state.selectedChoice = null;
+      document.getElementById("outside-choice-badge").classList.add("hidden");
+      clearTimersAndTimeouts();
+
+      document.getElementById("status-dot").className = "w-2 h-2 rounded-full bg-slate-500";
+      document.getElementById("status-label").textContent = "COMPLETE // CLICK RESTART";
+      updateTimerDisplay();
+      const endChatInput = document.getElementById("chat-input");
+      if (endChatInput) endChatInput.disabled = true;
+
+      const sc = state.scenario;
+      const didWave2Occur = state.wave2Triggered && sc.hasWave2 && sc.wave2Data;
+      const activeWaveState = didWave2Occur ? sc.wave2Data.waveState : sc.wave1State;
+
+      let survived = false;
+      let passedButNotSurvived = false;
+      let playerChoiceLabel = "Timed Out";
+      let choiceDetailReason = "Time expired before a safe location was chosen.";
+
+      if (!isTimeout) {
+        if (choiceType === "outside") {
+          playerChoiceLabel = "OUTSIDE ALL ZONE";
+          survived = activeWaveState.outsideSafe === true;
+          choiceDetailReason = survived
+            ? "All four zones are bombarded and OUTSIDE ALL ZONE is safe."
+            : "A zone is safe; staying OUTSIDE ALL ZONE exposes you to the map attack.";
+        } else if (choiceType === "barrier") {
+          const chosenZoneNum = state.barrierMapping[barrierIndex];
+          playerChoiceLabel = `Barrier ${["A", "B", "C", "D"][barrierIndex]} (Zone ${chosenZoneNum})`;
+          const evalResult = evaluateZoneChoice(activeWaveState, chosenZoneNum);
+          if (evalResult.passed && activeWaveState.isAssignment && activeWaveState.assignmentInfo && !activeWaveState.assignmentInfo.isZeroUnitVariant) {
+            const entry = activeWaveState.assignmentInfo.zones[chosenZoneNum];
+            const finalInside = entry ? entry.current + 1 : 1;
+            if (entry && finalInside < entry.required) {
+              passedButNotSurvived = true;
+              survived = false;
+              choiceDetailReason = `Right zone choice (Zone ${chosenZoneNum} still needed members: ${entry.current}/${entry.required}), but with you inside (${finalInside}/${entry.required}) it still didn't reach ${entry.required} required members — you died!`;
+            } else {
+              survived = true;
+              choiceDetailReason = evalResult.reason;
+            }
+          } else {
+            survived = evalResult.passed;
+            choiceDetailReason = evalResult.reason;
+          }
+        }
+      }
+
+      if (survived) {
+        state.stats.wins++;
+        state.stats.streak++;
+      } else {
+        state.stats.losses++;
+        state.stats.streak = 0;
+      }
+      syncStatsDisplay();
+
+      for (let i = 0; i < 4; i++) {
+        const zNum = state.barrierMapping[i];
+        let isZoneSafe = evaluateZoneChoice(activeWaveState, zNum).passed;
+        if (isZoneSafe && activeWaveState.isAssignment && activeWaveState.assignmentInfo && !activeWaveState.assignmentInfo.isZeroUnitVariant) {
+          // In Assignment, a zone is only a winning spot if one more member completes it AND the round wasn't a wipe.
+          const winEntry = activeWaveState.assignmentInfo.zones[zNum];
+          isZoneSafe = survived && Boolean(winEntry) && winEntry.current + 1 >= winEntry.required;
+        }
+        const btn = document.getElementById(`barrier-btn-${i}`);
+        const revealEl = document.getElementById(`barrier-reveal-${i}`);
+        const insideSuffix = getAssignmentInsideSuffix(zNum);
+
+        const assignmentEntry = (activeWaveState.isAssignment && activeWaveState.assignmentInfo && !activeWaveState.assignmentInfo.isZeroUnitVariant)
+          ? activeWaveState.assignmentInfo.zones[zNum]
+          : null;
+        const isAssignedZone = Boolean(
+          activeWaveState.isAssignment &&
+          activeWaveState.assignmentInfo &&
+          !activeWaveState.assignmentInfo.isZeroUnitVariant &&
+          activeWaveState.assignmentInfo.order.includes(zNum)
+        );
+        const isAssignmentEnoughMember = Boolean(
+          isAssignedZone && assignmentEntry && assignmentEntry.current >= assignmentEntry.required
+        );
+
+        const chosenZoneNum = (!isTimeout && choiceType === "barrier")
+          ? state.barrierMapping[barrierIndex]
+          : null;
+        const finalZoneCount = assignmentEntry
+          ? assignmentEntry.current + (chosenZoneNum === zNum ? 1 : 0)
+          : 0;
+
+        btn.disabled = true;
+
+        if (passedButNotSurvived && isAssignedZone && assignmentEntry && finalZoneCount > 0 && finalZoneCount !== assignmentEntry.required) {
+          const diff = Math.abs(assignmentEntry.required - finalZoneCount);
+          const statusLabel = finalZoneCount < assignmentEntry.required
+            ? `MISSING ${diff}`
+            : `EXCESS ${diff}`;
+          revealEl.textContent = `${BARRIER_SYMBOLS[zNum - 1]} ZONE ${zNum} (${finalZoneCount}/${assignmentEntry.required} inside) — ${statusLabel}`;
+          btn.className = "barrier-btn h-36 sm:h-44 rounded-xl bg-amber-950/60 border-2 border-amber-400 flex flex-col items-center justify-center p-3 shadow-lg";
+          revealEl.className = "mt-2 px-2.5 py-1 rounded-md bg-amber-950/90 border border-amber-400 font-mono-code text-xs text-amber-200 font-bold";
+        } else if (isZoneSafe) {
+          revealEl.textContent = `${BARRIER_SYMBOLS[zNum - 1]} ZONE ${zNum}${insideSuffix} — SAFE`;
+          btn.className = "barrier-btn h-36 sm:h-44 rounded-xl bg-emerald-950/70 border-2 border-emerald-400 flex flex-col items-center justify-center p-3 shadow-lg";
+          revealEl.className = "mt-2 px-2.5 py-1 rounded-md bg-emerald-900/90 border border-emerald-400 font-mono-code text-xs text-emerald-200 font-bold";
+        } else if (isAssignmentEnoughMember) {
+          revealEl.textContent = `${BARRIER_SYMBOLS[zNum - 1]} ZONE ${zNum}${insideSuffix} — ENOUGH MEMBER`;
+          btn.className = "barrier-btn h-36 sm:h-44 rounded-xl bg-amber-950/50 border-2 border-amber-400/80 flex flex-col items-center justify-center p-3 opacity-90";
+          revealEl.className = "mt-2 px-2.5 py-1 rounded-md bg-amber-950/90 border border-amber-400/70 font-mono-code text-xs text-amber-200 font-bold";
+        } else if (isAssignedZone && assignmentEntry && assignmentEntry.current < assignmentEntry.required) {
+          const missing = assignmentEntry.required - assignmentEntry.current;
+          revealEl.textContent = `${BARRIER_SYMBOLS[zNum - 1]} ZONE ${zNum}${insideSuffix} — NEEDS ${missing} MORE`;
+          btn.className = "barrier-btn h-36 sm:h-44 rounded-xl bg-amber-950/50 border-2 border-amber-400/80 flex flex-col items-center justify-center p-3 opacity-90";
+          revealEl.className = "mt-2 px-2.5 py-1 rounded-md bg-amber-950/90 border border-amber-400/70 font-mono-code text-xs text-amber-200 font-bold";
+        } else {
+          revealEl.textContent = `${BARRIER_SYMBOLS[zNum - 1]} ZONE ${zNum}${insideSuffix} — BOMBARDED`;
+          btn.className = "barrier-btn h-36 sm:h-44 rounded-xl bg-rose-950/50 border-2 border-rose-500/70 flex flex-col items-center justify-center p-3 opacity-80";
+          revealEl.className = "mt-2 px-2.5 py-1 rounded-md bg-rose-950 border border-rose-500/60 font-mono-code text-xs text-rose-300";
+        }
+      }
+
+      const outsideBtn = document.getElementById("outside-btn");
+      outsideBtn.disabled = true;
+      if (activeWaveState.outsideSafe) {
+        outsideBtn.className = "w-full rounded-xl bg-emerald-950/70 border-2 border-emerald-400 flex flex-col items-center justify-center p-4 text-center shadow-xl";
+      } else {
+        outsideBtn.className = "w-full rounded-xl bg-rose-950/40 border-2 border-rose-500/60 flex flex-col items-center justify-center p-4 text-center opacity-75";
+      }
+
+      const correctLocationText = activeWaveState.outsideSafe
+        ? "OUTSIDE ALL ZONE"
+        : (() => {
+            let winZones = activeWaveState.safeZones;
+            const ai = activeWaveState.assignmentInfo;
+            if (activeWaveState.isAssignment && ai && !ai.isZeroUnitVariant) {
+              // Safe Spot = every zone named in the signal (safe in theory), regardless of how the party is positioned.
+              winZones = [...ai.order].sort((x, y) => x - y);
+            }
+            return winZones.length > 0
+              ? winZones.map(z => `Zone ${z}`).join(" or ")
+              : "None";
+          })();
+
+      let assignmentDeathQuiz = null;
+      if (sc.callType === "Assignment" && sc.assignmentInfo && !sc.assignmentInfo.isZeroUnitVariant && !didWave2Occur) {
+        const zOrder = sc.assignmentInfo.order;
+        const z1 = zOrder[0];
+        const z2 = zOrder[1];
+        const info1 = sc.assignmentInfo.zones[z1];
+        const info2 = sc.assignmentInfo.zones[z2];
+
+        const chosenZoneNum = (!isTimeout && choiceType === "barrier")
+          ? state.barrierMapping[barrierIndex]
+          : null;
+
+        const finalCount1 = info1.current + (chosenZoneNum === z1 ? 1 : 0);
+        const finalCount2 = info2.current + (chosenZoneNum === z2 ? 1 : 0);
+
+        let diedCount = 0;
+        const deathBreakdown = [];
+
+        if (finalCount1 !== info1.required) {
+          diedCount += finalCount1;
+          deathBreakdown.push(`Zone ${z1} had ${finalCount1}/${info1.required} → all ${finalCount1} inside died`);
+        } else {
+          deathBreakdown.push(`Zone ${z1} had ${finalCount1}/${info1.required} → all ${finalCount1} survived`);
+        }
+
+        if (finalCount2 !== info2.required) {
+          diedCount += finalCount2;
+          deathBreakdown.push(`Zone ${z2} had ${finalCount2}/${info2.required} → all ${finalCount2} inside died`);
+        } else {
+          deathBreakdown.push(`Zone ${z2} had ${finalCount2}/${info2.required} → all ${finalCount2} survived`);
+        }
+
+        const otherZones = sc.assignmentInfo.otherZones || [1, 2, 3, 4].filter(z => z !== z1 && z !== z2);
+        otherZones.forEach(oz => {
+          const ozInfo = sc.assignmentInfo.zones[oz];
+          const ozCount = (ozInfo ? ozInfo.current : 0) + (chosenZoneNum === oz ? 1 : 0);
+          if (ozCount > 0) {
+            diedCount += ozCount;
+            deathBreakdown.push(`Zone ${oz} had ${ozCount} unassigned member(s) → all ${ozCount} died`);
+          }
+        });
+
+        if (chosenZoneNum !== z1 && chosenZoneNum !== z2 && !otherZones.includes(chosenZoneNum)) {
+          diedCount += 1;
+          deathBreakdown.push(`You (${playerChoiceLabel}) were outside all zones → 1 died`);
+        }
+
+        assignmentDeathQuiz = {
+          diedCount,
+          breakdown: deathBreakdown.join("; ")
+        };
+      }
+
+      const resultHtml = `
+        <div class="p-3 rounded-lg border ${survived ? "bg-emerald-950/70 border-emerald-500/60" : passedButNotSurvived ? "bg-amber-950/70 border-amber-500/60" : "bg-rose-950/70 border-rose-500/60"} space-y-1.5 text-xs">
+          <div class="flex items-center justify-between gap-2 font-bold text-sm ${survived ? "text-emerald-300" : passedButNotSurvived ? "text-amber-300" : "text-rose-300"}">
+            <span>${survived ? "🏆 PASS — SURVIVED!" : passedButNotSurvived ? "⚠️ PASS — BUT NOT SURVIVED!" : isTimeout ? "💀 FAIL — TIME EXPIRED!" : "💀 FAIL — WIPED!"}</span>
+            <span class="text-[11px] font-mono-code text-right">Picked: ${playerChoiceLabel}</span>
+          </div>
+          <div class="text-slate-200">
+            <strong>Safe Spot:</strong> <span class="text-amber-300 font-bold">${correctLocationText}</span>
+          </div>
+          <div class="text-slate-200">
+            <strong>Outcome Reason:</strong> ${choiceDetailReason}
+          </div>
+          <div class="text-slate-300 border-t border-slate-700/70 pt-1.5 space-y-1">
+            <div><span class="text-cyan-300 font-semibold">Wave 1:</span> ${sc.wave1Summary}</div>
+            ${didWave2Occur ? `<div><span class="text-amber-300 font-semibold">Wave 2:</span> ${sc.wave2Data.summary}</div>` : ""}
+            <ul class="list-disc list-inside text-slate-300 pt-1 space-y-0.5">
+              ${activeWaveState.explanationSteps.map(step => `<li>${step}</li>`).join("")}
+            </ul>
+          </div>
+        </div>
+      `;
+
+      appendRawChatHtml(resultHtml, "start");
+
+      if (assignmentDeathQuiz) {
+        const quizId = `assignment-quiz-${state.roundToken}`;
+        const buttonsHtml = [0, 1, 2, 3, 4, 5, 6].map(n => `
+          <button
+            type="button"
+            onclick="answerAssignmentQuiz('${quizId}', ${n}, ${assignmentDeathQuiz.diedCount}, '${escapeHtml(assignmentDeathQuiz.breakdown).replace(/'/g, "\\'")}')"
+            class="px-2.5 py-1 rounded bg-slate-800 hover:bg-amber-500 hover:text-slate-950 border border-slate-600 font-mono-code font-bold text-xs text-amber-200 transition cursor-pointer"
+          >
+            ${n}
+          </button>
+        `).join("");
+
+        const quizHtml = `
+          <div id="${quizId}" class="mt-2 p-3 rounded-lg bg-amber-950/60 border border-amber-400/60 space-y-2 text-xs">
+            <div class="font-bold text-amber-300">
+              ❓ Assignment Post-Check Quiz: How many members of your party (out of 6) died?
+            </div>
+            <div class="text-[11px] text-slate-300">
+              Hint: Any assigned zone whose final member count does not match its required count wipes everyone inside it, and any member standing outside the 2 assigned zones also dies!
+            </div>
+            <div class="flex flex-wrap gap-1.5 pt-0.5">
+              ${buttonsHtml}
+            </div>
+            <div id="${quizId}-feedback" class="hidden pt-1 text-xs font-semibold"></div>
+          </div>
+        `;
+        appendRawChatHtml(quizHtml, "none");
+      }
+    }
+
+    function answerAssignmentQuiz(quizId, guessedCount, actualCount, breakdownText) {
+      const container = document.getElementById(quizId);
+      const feedbackEl = document.getElementById(`${quizId}-feedback`);
+      if (!container || !feedbackEl) return;
+
+      const btns = container.querySelectorAll("button");
+      btns.forEach(btn => {
+        btn.disabled = true;
+        const val = Number(btn.textContent.trim());
+        if (val === actualCount) {
+          btn.className = "px-2.5 py-1 rounded bg-emerald-500 text-slate-950 border border-emerald-300 font-mono-code font-extrabold text-xs";
+        } else if (val === guessedCount && guessedCount !== actualCount) {
+          btn.className = "px-2.5 py-1 rounded bg-rose-600 text-white border border-rose-300 font-mono-code font-extrabold text-xs";
+        } else {
+          btn.className = "px-2.5 py-1 rounded bg-slate-900 text-slate-500 border border-slate-800 font-mono-code text-xs opacity-60";
+        }
+      });
+
+      const isCorrect = guessedCount === actualCount;
+      const memberWord = actualCount === 1 ? "member" : "members";
+      feedbackEl.classList.remove("hidden");
+      feedbackEl.className = `pt-1.5 border-t border-amber-500/30 text-xs ${isCorrect ? "text-emerald-300" : "text-rose-300"}`;
+      feedbackEl.innerHTML = `
+        <div class="font-bold">${isCorrect ? `✅ Correct! ${actualCount} party ${memberWord} died.` : `❌ Not quite — you answered ${guessedCount}, but ${actualCount} party ${memberWord} died.`}</div>
+        <div class="text-slate-200 font-normal mt-0.5">${breakdownText}.</div>
+      `;
+
+      const chatBox = document.getElementById("chat-messages");
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    // scrollMode: "bottom" (default) | "start" (show the top of the new block, e.g. PASS/FAIL headline) | "none"
+    function appendRawChatHtml(html, scrollMode = "bottom") {
+      const chatBox = document.getElementById("chat-messages");
+      if (!chatBox) return;
+      let wrapper = null;
+      try {
+        wrapper = document.createElement("div");
+        wrapper.innerHTML = html;
+        chatBox.appendChild(wrapper);
+      } catch (_err) {
+        chatBox.insertAdjacentHTML("beforeend", `<div>${html}</div>`);
+        wrapper = chatBox.lastElementChild;
+      }
+      if (scrollMode === "none") return;
+      if (scrollMode === "start" && wrapper) {
+        chatBox.scrollTop += wrapper.getBoundingClientRect().top - chatBox.getBoundingClientRect().top - 8;
+        return;
+      }
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function clearTimersAndTimeouts() {
+      if (state.timerInterval !== null && state.timerInterval !== undefined) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+      if (Array.isArray(state.aiTimeouts)) {
+        state.aiTimeouts.forEach(t => clearTimeout(t));
+      }
+      state.aiTimeouts = [];
+    }
+
+    function getAssignmentInsideSuffix(zoneNum) {
+      if (!state.scenario || state.scenario.callType !== "Assignment" || !state.scenario.assignmentInfo || state.scenario.assignmentInfo.isZeroUnitVariant) {
+        return "";
+      }
+      const entry = state.scenario.assignmentInfo.zones[zoneNum];
+      if (!entry) return "";
+      return ` (${entry.current} inside)`;
+    }
+
+    function updateBarrierRevealLabel(idx, isPeeking) {
+      const revealEl = document.getElementById(`barrier-reveal-${idx}`);
+      if (!revealEl) return;
+
+      if (!state.roundActive) {
+        revealEl.textContent = "[Standby]";
+        revealEl.className = "mt-2 px-2.5 py-1 rounded-md bg-slate-950/90 border border-slate-700 font-mono-code text-xs text-slate-400";
+        return;
+      }
+
+      const zNum = state.barrierMapping[idx];
+      const shouldShow = state.revealAlways || isPeeking;
+
+      if (shouldShow) {
+        const insideSuffix = getAssignmentInsideSuffix(zNum);
+        revealEl.textContent = `${BARRIER_SYMBOLS[zNum - 1]} ZONE ${zNum}${insideSuffix}`;
+        revealEl.className = "mt-2 px-2.5 py-1 rounded-md bg-cyan-950/90 border border-cyan-500/50 font-mono-code text-xs text-cyan-200 font-bold";
+      } else {
+        revealEl.textContent = `${BARRIER_SYMBOLS[zNum - 1]} [Hover ID]`;
+        revealEl.className = "mt-2 px-2.5 py-1 rounded-md bg-slate-950/90 border border-slate-700 font-mono-code text-xs text-slate-400";
+      }
+    }
+
+    function peekBarrier(idx, showNumber) {
+      if (!state.roundActive) return;
+      updateBarrierRevealLabel(idx, showNumber);
+    }
+
+    function toggleRevealMode() {
+      state.revealAlways = !state.revealAlways;
+      const indicator = document.getElementById("reveal-indicator");
+      const label = document.getElementById("reveal-label");
+      if (state.revealAlways) {
+        indicator.className = "w-2 h-2 rounded-full bg-emerald-400";
+        label.textContent = "Barrier ID: Always Visible";
+      } else {
+        indicator.className = "w-2 h-2 rounded-full bg-amber-400";
+        label.textContent = "Barrier ID: Hover to Reveal";
+      }
+      if (state.roundActive) {
+        for (let i = 0; i < 4; i++) {
+          updateBarrierRevealLabel(i, false);
+        }
+      }
+    }
+
+    function toggleCheatSheet() {
+      const modal = document.getElementById("cheat-sheet-modal");
+      if (!modal) return;
+      if (modal.classList.contains("hidden")) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      } else {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    function updateTimerDisplay() {
+      const display = document.getElementById("timer-display");
+      const phase = document.getElementById("timer-phase");
+      if (!display || !phase) return;
+
+      display.textContent = `${state.timerValue.toFixed(1)}s`;
+      if (!state.roundActive) {
+        display.className = "font-mono-code text-xl sm:text-2xl font-extrabold text-slate-400 mt-0.5";
+        phase.textContent = state.scenario ? "Round complete" : "Ready (40.0s)";
+        return;
+      }
+
+      if (state.timerValue <= 10.0) {
+        display.className = "font-mono-code text-xl sm:text-2xl font-extrabold text-rose-400 animate-pulse mt-0.5";
+      } else if (state.wave === 2) {
+        display.className = "font-mono-code text-xl sm:text-2xl font-extrabold text-amber-300 mt-0.5";
+      } else {
+        display.className = "font-mono-code text-xl sm:text-2xl font-extrabold text-cyan-300 mt-0.5";
+      }
+      phase.textContent = state.wave === 2 ? "Wave 2 Active" : "Wave 1 Active";
+    }
+
+    function appendChatMessage(senderType, text, memberObj = null) {
+      const chatBox = document.getElementById("chat-messages");
+      if (!chatBox || !text) return;
+
+      try {
+        const msgEl = document.createElement("div");
+
+        if (senderType === "system") {
+          msgEl.className = "text-xs text-slate-300 bg-slate-950/70 border border-slate-800 rounded-lg px-3 py-2";
+          msgEl.textContent = String(text);
+        } else if (senderType === "wave2") {
+          msgEl.className = "text-xs font-bold text-amber-200 bg-amber-950/70 border border-amber-500/50 rounded-lg px-3 py-2";
+          msgEl.textContent = String(text);
+        } else if (senderType === "unchoose") {
+          msgEl.className = "text-xs font-semibold text-cyan-200 bg-cyan-950/70 border border-cyan-500/50 rounded-lg px-3 py-2";
+          msgEl.textContent = String(text);
+        } else if (senderType === "you") {
+          msgEl.className = "text-xs bg-cyan-950/40 border border-cyan-500/30 rounded-lg px-3 py-2";
+          const tag = document.createElement("span");
+          tag.className = "font-bold text-cyan-300";
+          tag.textContent = "[You]: ";
+          const body = document.createElement("span");
+          body.className = "font-mono-code text-white";
+          body.textContent = String(text);
+          msgEl.appendChild(tag);
+          msgEl.appendChild(body);
+        } else if (senderType === "party" && memberObj) {
+          msgEl.className = "text-xs bg-slate-950/80 border border-slate-800 rounded-lg px-3 py-2";
+          const tag = document.createElement("span");
+          tag.className = `font-bold ${memberObj.color || "text-cyan-300"}`;
+          tag.textContent = `[${memberObj.name}]: `;
+          const body = document.createElement("span");
+          body.className = "font-mono-code text-slate-100";
+          body.textContent = String(text);
+          msgEl.appendChild(tag);
+          msgEl.appendChild(body);
+        } else {
+          return;
+        }
+
+        chatBox.appendChild(msgEl);
+      } catch (_domErr) {
+        const plainEl = document.createElement("div");
+        plainEl.textContent = String(text);
+        chatBox.appendChild(plainEl);
+      }
+
+      try {
+        chatBox.scrollTop = chatBox.scrollHeight;
+      } catch (_scrollErr) {
+        // Ignore scroll restrictions
+      }
+    }
+
+    function scheduleAiChatWave(partyDistribution, expectedRound = state.roundToken) {
+      if (!Array.isArray(partyDistribution)) return;
+      const items = [];
+      for (let i = 1; i < partyDistribution.length; i++) {
+        const clue = partyDistribution[i];
+        const member = PARTY_MEMBERS[i - 1];
+        if (!clue || !member) continue;
+        items.push({ clue, member });
+      }
+      const shuffledItems = shuffle(items);
+      shuffledItems.forEach((item, idx) => {
+        const delayMs = 60 + idx * 90 + randInt(0, 40);
+        const timeoutId = setTimeout(() => {
+          if (!state.roundActive || state.roundToken !== expectedRound) return;
+          appendChatMessage("party", item.clue.raw, item.member);
+        }, delayMs);
+        state.aiTimeouts.push(timeoutId);
+      });
+    }
+
+    function handlePlayerChatSubmit(event) {
+      if (event) event.preventDefault();
+      const input = document.getElementById("chat-input");
+      if (!input) return;
+
+      const trimmed = input.value.trim();
+      if (!trimmed) return;
+
+      input.value = "";
+      appendChatMessage("you", trimmed);
+
+      if (!state.roundActive || !state.scenario) return;
+
+      if (state.wave === 1 && !state.playerHasChattedWave1) {
+        state.playerHasChattedWave1 = true;
+      }
+    }
+
+    function bindUiControls() {
+      try {
+        syncStatsDisplay();
+        updateTimerDisplay();
+        const startBtn = document.getElementById("start-restart-btn");
+        if (startBtn) {
+          startBtn.onclick = function (ev) {
+            if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+            startNewRound();
+          };
+        }
+        const chatForm = document.getElementById("chat-form");
+        if (chatForm) {
+          chatForm.onsubmit = handlePlayerChatSubmit;
+        }
+      } catch (err) {
+        console.error("Initialization error:", err);
+      }
+    }
+
+    if (document.readyState === "loading") {
+      window.addEventListener("DOMContentLoaded", bindUiControls);
+    } else {
+      bindUiControls();
+    }
+
+    window.startNewRound = startNewRound;
+    window.handlePlayerChatSubmit = handlePlayerChatSubmit;
+    window.selectAnswer = selectAnswer;
+    window.quickFillMySignal = quickFillMySignal;
+    window.peekBarrier = peekBarrier;
+    window.toggleRevealMode = toggleRevealMode;
+    window.toggleCheatSheet = toggleCheatSheet;
+    window.answerAssignmentQuiz = answerAssignmentQuiz;
+  </script>
+</body>
+</html>
